@@ -16,10 +16,12 @@ conclusione con proposta, accordi e dissensi.
 Serve Python 3.9 o successivo, con la sola libreria standard. Niente chiavi e niente installazioni.
 
 ```sh
+git clone https://github.com/janna-lab/stanza.git
+cd stanza
 python3 stanza/stanza.py --simula --senza-telefono
 ```
 
-Su Windows usa `py stanza\stanza.py --simula --senza-telefono`.
+Senza git puoi scaricare lo zip dalla pagina del repository. Su Windows usa `py stanza\stanza.py --simula --senza-telefono`.
 
 Apri nel browser l'indirizzo intero stampato nel terminale, compresa la parte dopo `#`. Tocca
 «Beta» e scrivi «Controlla i conti»: Beta somma due carichi inventati e chiama Gamma, che risponde.

@@ -18,10 +18,12 @@ The interface and the prompts are in Italian.
 You need Python 3.9 or later, standard library only. No keys, nothing to install.
 
 ```sh
+git clone https://github.com/janna-lab/stanza.git
+cd stanza
 python3 stanza/stanza.py --simula --senza-telefono
 ```
 
-On Windows: `py stanza\stanza.py --simula --senza-telefono`.
+Without git, download the zip from the repository page. On Windows: `py stanza\stanza.py --simula --senza-telefono`.
 
 Open the full address printed in the terminal, including the part after `#`. Tap "Beta" and write
 "Controlla i conti" (check the numbers): Beta adds two made-up loads and calls Gamma, who answers.
