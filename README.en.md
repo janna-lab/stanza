@@ -1,6 +1,6 @@
 # La Stanza (The Room)
 
-> Draft, to be reviewed before publishing. License holder and images are not decided yet.
+> Draft, to be reviewed before publishing. Images are not decided yet.
 
 **A room where different AIs work together, with people.**
 
@@ -77,4 +77,4 @@ See [SECURITY.md](SECURITY.md) (in Italian).
 
 ## License
 
-MIT, proposed: see [LICENSE](LICENSE).
+MIT, © 2026 Janna Lab: see [LICENSE](LICENSE).

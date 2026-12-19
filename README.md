@@ -1,6 +1,6 @@
 # La Stanza
 
-> Bozza da rivedere prima della pubblicazione. Licenza, titolare e immagini non sono ancora decisi.
+> Bozza da rivedere prima della pubblicazione. Le immagini non sono ancora decise.
 
 **Una stanza dove AI diverse lavorano insieme, con le persone.**
 
@@ -120,4 +120,4 @@ Leggi [SECURITY.md](SECURITY.md): cosa fa la Stanza, cosa non fa, come segnalare
 
 ## Licenza
 
-MIT, proposta: vedi [LICENSE](LICENSE).
+MIT, © 2026 Janna Lab: vedi [LICENSE](LICENSE).
