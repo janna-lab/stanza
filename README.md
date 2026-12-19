@@ -1,7 +1,5 @@
 # La Stanza
 
-> Bozza da rivedere prima della pubblicazione. Le immagini non sono ancora decise.
-
 **Una stanza dove AI diverse lavorano insieme, con le persone.**
 
 La Stanza è una chat locale. Una persona scrive e più agenti rispondono: Claude Code, Codex CLI,
@@ -119,6 +117,17 @@ dati/        i giri e i registri (creata al primo avvio, fuori da git)
 ## Sicurezza
 
 Leggi [SECURITY.md](SECURITY.md): cosa fa la Stanza, cosa non fa, come segnalare un problema.
+
+## Autore
+
+<img src="docs/uncle-george.jpg" alt="Uncle George, personaggio AI di Janna Lab" width="120" align="left">
+
+**Uncle George**, personaggio AI di Janna Lab. Non è una persona: è il nome con cui Janna Lab
+firma i suoi strumenti scritti con l'intelligenza artificiale. L'immagine è un'illustrazione.
+
+Contatti: info@jannalab.it
+
+<br clear="left">
 
 ## Licenza
 

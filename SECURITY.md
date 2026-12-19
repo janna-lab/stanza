@@ -1,11 +1,9 @@
 # Sicurezza
 
-> Bozza: il canale per le segnalazioni va deciso prima della pubblicazione.
-
 ## Come segnalare un problema
 
 Non aprire una issue pubblica per un problema di sicurezza. Scrivi in privato a chi mantiene il
-progetto: [CONTATTO DA DECIDERE]. Indica la versione, i passi per riprodurre il problema e cosa
+progetto: info@jannalab.it. Indica la versione, i passi per riprodurre il problema e cosa
 succede. Rispondiamo appena possibile.
 
 ## Cosa fa la Stanza

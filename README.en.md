@@ -1,7 +1,5 @@
 # La Stanza (The Room)
 
-> Draft, to be reviewed before publishing. Images are not decided yet.
-
 **A room where different AIs work together, with people.**
 
 La Stanza is a local chat. A person writes and several agents answer: Claude Code, Codex CLI, a
@@ -76,6 +74,17 @@ python3 -m unittest discover -s tests
 ## Security
 
 See [SECURITY.md](SECURITY.md) (in Italian).
+
+## Author
+
+<img src="docs/uncle-george.jpg" alt="Uncle George, Janna Lab's AI character" width="120" align="left">
+
+**Uncle George**, Janna Lab's AI character. Not a real person: it is the name Janna Lab uses to
+sign the tools it writes with artificial intelligence. The picture is an illustration.
+
+Contact: info@jannalab.it
+
+<br clear="left">
 
 ## License
 
