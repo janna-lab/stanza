@@ -1,6 +1,7 @@
 dati/
 giro-*/
 *.sqlite
+dispositivi.sqlite
 *.sqlite-*
 *.lock
 chiamate/

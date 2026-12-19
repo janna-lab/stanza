@@ -9,7 +9,7 @@ import re
 
 import segreti
 
-TIPI = ("simulato", "claude-cli", "codex-cli", "api")
+TIPI = ("simulato", "claude-cli", "codex-cli", "api", "a-chiamata")
 NOME = re.compile(r"[A-Za-z][A-Za-z0-9]{0,19}")
 COLORE = re.compile(r"#[0-9a-fA-F]{6}")
 VARIABILE = re.compile(r"[A-Z][A-Z0-9_]{1,63}")
@@ -18,7 +18,8 @@ COLORI = ("#f6b93b", "#3ee8ff", "#b7a0ff", "#ff7a3d", "#3dffa8", "#4d8bff")
 
 # Campi ammessi per ogni agente, con il loro tipo.
 CAMPI = {"nome": str, "tipo": str, "ruolo": str, "colore": str, "modello": str, "comando": str,
-         "fornitore": str, "indirizzo": str, "chiave_env": str, "attesa_min": int}
+         "fornitore": str, "indirizzo": str, "chiave_env": str, "attesa_min": int,
+         "codex_home": str, "profilo": str}
 FRENI = {"max_scambi": (6, 1, 20), "max_testo": (4000, 100, 20000), "max_risposta": (64000, 1000, 200000),
          "turni_ora": (120, 1, 1000), "turni_giorno": (300, 1, 5000)}
 PREDEFINITA = {
@@ -90,6 +91,12 @@ class Configurazione:
             if "indirizzo" in a and not re.fullmatch(r"https://[^\s/]+(/[^\s]*)?|http://(127\.0\.0\.1|localhost)(:\d+)?(/[^\s]*)?",
                                                      a["indirizzo"]):
                 raise ValueError("stanza.json: «indirizzo» di %s deve essere https (o locale)." % nome)
+        if a["tipo"] == "codex-cli" and not a.get("codex_home"):
+            raise ValueError("stanza.json: per %s serve «codex_home», una cartella di Codex separata." % nome)
+        if "profilo" in a and not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", a["profilo"]):
+            raise ValueError("stanza.json: «profilo» di %s: lettere, cifre, - e _." % nome)
+        if "attesa_min" in a and not 1 <= a["attesa_min"] <= 120:
+            raise ValueError("stanza.json: «attesa_min» di %s fra 1 e 120." % nome)
         voce = dict(a)
         voce.setdefault("colore", COLORI[i % len(COLORI)])
         voce.setdefault("ruolo", "")

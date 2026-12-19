@@ -24,6 +24,10 @@ succede. Rispondiamo appena possibile.
 - Gli agenti da riga di comando partono senza strumenti, in una cartella vuota, con un ambiente
   ridotto: le variabili con chiavi e token non passano. Al primo uso di uno strumento il turno
   si ferma.
+- Gli agenti «a chiamata» usano una casella in `dati/giro-…/chiamate/`: cartelle 0700, file 0600,
+  niente collegamenti simbolici, risposta letta solo fino a 16.000 caratteri e filtrata.
+  `ponte.py sblocca` chiede una conferma scritta da una persona.
+- Codex parte sempre con `--sandbox read-only` e con una cartella di Codex separata (`codex_home`).
 - In `stanza.json` non si scrivono chiavi. Per un agente via API si indica solo il nome della
   variabile d'ambiente che la contiene (`chiave_env`).
 - Il telefono è spento per impostazione. Si accende con `"telefono": {"attivo": true}`. Entra solo

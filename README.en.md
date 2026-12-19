@@ -50,8 +50,9 @@ simulated agents: Alfa, Beta and Gamma.
 |---|---|---|
 | `simulato` | local script with made-up data | nothing |
 | `claude-cli` | Claude Code in print mode, no tools | the `claude` command, signed in to your account |
-| `codex-cli` | Codex CLI, read-only, no tools | the `codex` command, signed in to your account |
+| `codex-cli` | Codex CLI with `--sandbox read-only`, no tools | the `codex` command and a separate Codex folder (`codex_home`, optional `profilo`) |
 | `api` | HTTP call, `fornitore` `anthropic` or `openai` (or compatible, with `indirizzo`) | the key in the variable named by `chiave_env` |
+| `a-chiamata` | the question goes to a mailbox on disk; a person, a session with memory or someone using a web chat answers | `stanza/ponte.py` (`elenco`, `rispondi ID FILE`, `veglia`); max wait `attesa_min` minutes |
 
 ## The phone
 

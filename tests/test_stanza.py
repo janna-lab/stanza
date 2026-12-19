@@ -970,6 +970,7 @@ class ProtocolloTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.giro, ignore_errors=True)
 
     def codex(self, **voce):
+        voce.setdefault("codex_home", str(self.giro))
         a = ad.CodexCLI(self.giro, dict(nome="Beta", tipo="codex-cli", **voce))
         a.avvia()
         a.cwd, a.tmp = str(self.giro / "vuota"), str(self.giro / "privata")
@@ -978,8 +979,14 @@ class ProtocolloTest(unittest.TestCase):
     def test_codex_barriere_e_modello_da_config(self):
         with patch.object(ad, "eseguibile", lambda c: "/bin/" + c):
             cmd, env = self.codex().comando()
-            self.assertIn("read-only", cmd)
+            self.assertEqual(cmd[cmd.index("--sandbox") + 1], "read-only")
             self.assertNotIn("-m", cmd)  # nessun modello scritto nel codice
+            self.assertEqual(env["CODEX_HOME"], str(self.giro))
+            cmd, env = self.codex(profilo="squadra").comando()
+            self.assertEqual(cmd[cmd.index("--profile") + 1], "squadra")
+            for casa in (None, str(self.giro / "manca")):
+                with self.assertRaises(ad.Errore):
+                    self.codex(codex_home=casa).comando()
             cmd, env = self.codex(modello="modello-di-prova").comando()
             self.assertEqual(cmd[cmd.index("-m") + 1], "modello-di-prova")
             a = self.codex()
@@ -1178,6 +1185,122 @@ class ProtocolloTest(unittest.TestCase):
         self.assertIsNotNone(p.p.returncode)
 
 
+class ChiamataTest(unittest.TestCase):
+    def setUp(self):
+        self.dati = Path(tempfile.mkdtemp(prefix="dati-prova-"))
+        self.addCleanup(shutil.rmtree, self.dati, ignore_errors=True)
+        self.giro = self.dati / "giro-prova"
+        self.giro.mkdir()
+        self.a = ad.AChiamata(self.giro, dict(nome="Delta", tipo="a-chiamata", attesa_min=1))
+        self.esito, self.pezzi = {}, []
+
+    def parti(self, testo="Domanda di prova"):
+        self.a.avvia()
+        filo = threading.Thread(target=self.a.parla, args=(testo, self.pezzi.append, self.esito.update))
+        filo.start()
+        self.addCleanup(filo.join, 5)
+        posta = self.giro / "chiamate" / "delta"
+        for _ in range(100):
+            trovate = list(posta.glob("*.domanda.txt")) if posta.is_dir() else []
+            if trovate:
+                return filo, trovate[0]
+            time.sleep(.05)
+        self.fail("Domanda non scritta")
+
+    def ponte(self, *argomenti):
+        import ponte
+        with contextlib.redirect_stdout(io.StringIO()) as uscita:
+            try:
+                ponte.main(["--dati", str(self.dati), *argomenti])
+            except SystemExit as e:
+                return "USCITA " + str(e.code)
+        return uscita.getvalue()
+
+    def risposta(self, testo):
+        f = self.dati / "risposta.txt"
+        f.write_text(testo, encoding="utf-8")
+        return str(f)
+
+    def test_domanda_privata_e_risposta_dal_ponte(self):
+        filo, domanda = self.parti()
+        if os.name != "nt":
+            self.assertEqual(domanda.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(domanda.parent.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((self.giro / "chiamate").stat().st_mode & 0o777, 0o700)
+        ident = domanda.name.split(".")[0]
+        self.assertIn("Domanda di prova", self.ponte("elenco"))
+        self.assertIn("Domanda di prova", self.ponte("mostra", ident))
+        self.assertIn("non valido", self.ponte("mostra", "../x"))
+        self.assertIn("password", self.ponte("rispondi", ident, self.risposta("La password: Pippo123")))
+        self.assertIn("troppo lunga", self.ponte("rispondi", ident, self.risposta("x" * (ad.MAX_RISPOSTA + 1))))
+        self.assertIn("consegnata", self.ponte("rispondi", ident, self.risposta("Risposta pronta.")))
+        filo.join(5)
+        self.assertEqual((self.esito.get("ok"), self.pezzi), (True, ["Risposta pronta."]))
+        self.assertEqual(list((self.giro / "chiamate" / "delta").iterdir()), [])
+
+    def test_risposta_troppo_lunga_o_collegamento(self):
+        filo, domanda = self.parti()
+        domanda.with_name(domanda.name.replace("domanda", "risposta")).write_text("x" * (ad.MAX_RISPOSTA + 1))
+        filo.join(5)
+        self.assertIn("troppo lunga", self.esito["errore"])
+        if os.name != "nt":
+            self.esito.clear()
+            filo, domanda = self.parti()
+            esterno = self.dati / "fuori.txt"
+            esterno.write_text("dal collegamento")
+            domanda.with_name(domanda.name.replace("domanda", "risposta")).symlink_to(esterno)
+            filo.join(5)
+            self.assertIn("non valida", self.esito["errore"])
+            self.assertTrue(esterno.exists())
+
+    def test_segreti_maschera_ferma_e_scadenza(self):
+        filo, domanda = self.parti()
+        domanda.with_name(domanda.name.replace("domanda", "risposta")).write_text("token: abc123xyz")
+        filo.join(5)
+        self.assertEqual(self.pezzi, ["token: [nascosto]"])
+        esito = {}
+        self.a.avvia()
+        self.a.parla("Ecco sk-" + "a1B2" * 6, self.fail, esito.update)
+        self.assertIn("chiave", esito["errore"])
+        self.esito.clear()
+        filo, domanda = self.parti()
+        self.a.ferma()
+        filo.join(5)
+        self.assertEqual(self.esito["errore"], "Interrotto.")
+        self.esito.clear()
+        filo, domanda = self.parti()
+        self.a.scadenza = time.monotonic()
+        filo.join(5)
+        self.assertIn("entro 1 minuti", self.esito["errore"])
+
+    def test_casella_su_collegamento_rifiutata(self):
+        if os.name == "nt":
+            self.skipTest("collegamenti simbolici su Windows")
+        altrove = self.dati / "altrove"
+        altrove.mkdir()
+        (self.giro / "chiamate").symlink_to(altrove)
+        esito = {}
+        self.a.avvia()
+        self.a.parla("Ciao", self.fail, esito.update)
+        self.assertIn("non valida", esito["errore"])
+        self.assertEqual(list(altrove.iterdir()), [])
+
+    def test_sblocca_solo_da_una_persona(self):
+        import ponte
+        Regia(self.giro, {"Delta": Finta()}).chiudi()
+        with sqlite3.connect(self.giro / "stanza.sqlite") as c:
+            c.execute("UPDATE agenti SET bloccata=1, errore='quota' WHERE nome='Delta'")
+        with patch.object(sys.stdin, "isatty", return_value=False):
+            self.assertIn("persona", self.ponte("sblocca", "Delta", "giro-prova"))
+        with patch.object(sys.stdin, "isatty", return_value=True), self.assertRaises(SystemExit):
+            ponte.sblocca(self.dati, "Delta", "giro-prova", conferma=lambda _: "si")
+        with patch.object(sys.stdin, "isatty", return_value=True), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ponte.sblocca(self.dati, "Delta", "giro-prova", conferma=lambda _: "SBLOCCA")
+        with sqlite3.connect(self.giro / "stanza.sqlite") as c:
+            self.assertEqual(c.execute("SELECT bloccata FROM agenti WHERE nome='Delta'").fetchone()[0], 0)
+
+
 class ConfigurazioneTest(unittest.TestCase):
     def leggi(self, dati):
         with tempfile.TemporaryDirectory() as d:
@@ -1216,7 +1339,9 @@ class ConfigurazioneTest(unittest.TestCase):
                         {"agenti": [{"nome": "<b>", "tipo": "simulato"}]},
                         {"agenti": [{"nome": "Alfa", "tipo": "simulato", "colore": "red"}]},
                         {"agenti": [{"nome": "Alfa", "tipo": "simulato"}], "freni": {"max_scambi": 0}},
-                        {"agenti": [{"nome": "Alfa", "tipo": "simulato"}], "altro": 1}):
+                        {"agenti": [{"nome": "Alfa", "tipo": "simulato"}], "altro": 1},
+                        {"agenti": [{"nome": "Alfa", "tipo": "codex-cli"}]},
+                        {"agenti": [{"nome": "Alfa", "tipo": "a-chiamata", "attesa_min": 0}]}):
             with self.assertRaises(ValueError, msg=cattivo):
                 self.leggi(cattivo)
         c = self.leggi({"agenti": [{"nome": "Alfa", "tipo": "simulato"}], "freni": {"max_scambi": 3}})

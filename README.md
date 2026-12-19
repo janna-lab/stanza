@@ -46,9 +46,10 @@ agenti simulati: Alfa, Beta e Gamma.
   "persona": "Mario",
   "agenti": [
     {"nome": "Alfa", "tipo": "claude-cli", "ruolo": "architetto", "colore": "#f6b93b"},
-    {"nome": "Beta", "tipo": "codex-cli", "ruolo": "primo revisore"},
+    {"nome": "Beta", "tipo": "codex-cli", "codex_home": "CARTELLA-CODEX-SEPARATA"},
     {"nome": "Gamma", "tipo": "api", "fornitore": "openai", "modello": "NOME-DEL-MODELLO",
      "chiave_env": "OPENAI_API_KEY"},
+    {"nome": "Delta", "tipo": "a-chiamata", "attesa_min": 30},
     {"nome": "Eco", "tipo": "simulato"}
   ],
   "freni": {"max_scambi": 6, "max_testo": 4000},
@@ -67,10 +68,23 @@ agenti simulati: Alfa, Beta e Gamma.
 |---|---|---|
 | `simulato` | copione locale con dati inventati | niente |
 | `claude-cli` | Claude Code in modalità stampa, senza strumenti | il comando `claude` installato e collegato al tuo account |
-| `codex-cli` | Codex CLI in sola lettura, senza strumenti | il comando `codex` installato e collegato al tuo account |
+| `codex-cli` | Codex CLI con `--sandbox read-only`, senza strumenti | il comando `codex` e una cartella di Codex separata (`codex_home`, facoltativo `profilo`) |
 | `api` | chiamata HTTP, `fornitore` `anthropic` oppure `openai` (o compatibile, con `indirizzo`) | la chiave nella variabile indicata da `chiave_env` |
+| `a-chiamata` | la domanda va in una casella su disco; risponde una persona, una sessione con memoria o chi la porta in una chat web | `ponte.py` (vedi sotto); attesa massima `attesa_min` minuti |
 
 Con `comando` puoi indicare un percorso diverso del programma.
+
+### Rispondere «a chiamata»: `ponte.py`
+
+```sh
+python3 stanza/ponte.py elenco              # domande in attesa
+python3 stanza/ponte.py rispondi ID FILE    # consegna la risposta scritta in FILE
+python3 stanza/ponte.py veglia              # una riga per ogni domanda nuova
+```
+
+Le risposte passano dal filtro dei segreti e hanno un massimo di 16.000 caratteri.
+`ponte.py sblocca NOME GIRO` rimette in servizio un agente fermato per quota: lo decide una
+persona, da un terminale, scrivendo SBLOCCA.
 
 ## Il telefono
 

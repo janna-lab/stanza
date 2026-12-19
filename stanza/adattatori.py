@@ -5,10 +5,12 @@ Ogni tipo di stanza.json ha la sua classe:
   claude-cli Claude Code da riga di comando, senza strumenti
   codex-cli  Codex CLI da riga di comando, in sola lettura e senza strumenti
   api        chiamata HTTP (fornitore anthropic oppure openai), chiave da una variabile d'ambiente
+  a-chiamata la domanda va in una casella su disco, una persona o una sessione risponde con ponte.py
 Funziona su macOS, Linux e Windows con la sola libreria standard.
 """
 import json
 import os
+from pathlib import Path
 import queue
 import re
 import shutil
@@ -20,11 +22,13 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 
 import segreti
 
 WINDOWS = sys.platform == "win32"
 MAX_PROMPT = 200 * 1024
+MAX_RISPOSTA = 16000  # caratteri accettati da una risposta «a chiamata»
 QUOTA = "%s fermato per limite di uso o quota. Nessun nuovo tentativo."
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}")
 # Variabili d'ambiente che passano ai programmi: niente chiavi, token o credenziali.
@@ -60,7 +64,8 @@ def eseguibile(comando):
 def avvio_separato():
     """Il figlio in un gruppo suo: si ferma lui e quello che ha lanciato, mai altro."""
     if WINDOWS:
-        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+        # Gruppo proprio e nessuna finestra della console per ogni turno.
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "CREATE_NO_WINDOW", 0)}
     return {"start_new_session": True}
 
 
@@ -70,7 +75,8 @@ def termina(p):
         return
     if WINDOWS:
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             p.wait(timeout=5)
         except subprocess.TimeoutExpired:
@@ -356,11 +362,13 @@ class CodexCLI(Adattatore):
     totale = None
 
     def comando(self):
-        barriere = ["--json", "--skip-git-repo-check", "-s", "read-only",
+        barriere = ["--json", "--skip-git-repo-check", "--sandbox", "read-only",
                     "-c", 'approval_policy="never"', "-c", 'web_search="disabled"',
                     "-c", "mcp_servers={}"]
         if self.voce.get("modello"):
             barriere.extend(["-m", self.voce["modello"]])
+        if self.voce.get("profilo"):
+            barriere.extend(["--profile", self.voce["profilo"]])
         cmd = [eseguibile(self.voce.get("comando", "codex")), "exec", "-C", self.cwd]
         if self.sessione:
             if not ID.fullmatch(self.sessione):
@@ -369,7 +377,13 @@ class CodexCLI(Adattatore):
         cmd.extend(barriere)
         if self.sessione:
             cmd.append(self.sessione)
-        return cmd + ["-"], ambiente(self.tmp, ("CODEX_HOME",))
+        # Sempre una cartella di Codex separata, indicata in stanza.json: mai quella di tutti i giorni.
+        casa = self.voce.get("codex_home")
+        if not casa or not os.path.isdir(casa) or os.path.islink(casa):
+            raise Errore("Serve «codex_home»: una cartella di Codex separata, già esistente.")
+        env = ambiente(self.tmp)
+        env["CODEX_HOME"] = casa
+        return cmd + ["-"], env
 
     def esegui(self, testo, pezzo):
         if self.sessione and self.totale is None:
@@ -522,6 +536,96 @@ class Simulata(Adattatore):
         su_fine({"ok": True})
 
 
+def cartella_privata(d):
+    """Crea la cartella 0o700 dove il sistema lo permette; mai un collegamento simbolico."""
+    if os.path.islink(d):
+        raise Errore("Casella non valida.")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    if os.path.islink(d) or not os.path.isdir(d):
+        raise Errore("Casella non valida.")
+    if not WINDOWS:
+        os.chmod(d, 0o700)
+
+
+def leggi_limitato(percorso, massimo=MAX_RISPOSTA):
+    """Legge al massimo «massimo» caratteri, senza seguire collegamenti simbolici.
+    None se il testo è più lungo: non si legge mai tutto un file grande."""
+    fd = os.open(percorso, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    with os.fdopen(fd, "rb") as f:
+        dati = f.read(massimo * 4 + 1)  # UTF-8: al massimo 4 byte per carattere
+    testo = dati.decode("utf-8", errors="replace")
+    return None if len(testo) > massimo or len(dati) > massimo * 4 else testo
+
+
+def scrivi_privato(percorso, testo):
+    """Scrittura atomica: file nuovo 0o600 accanto, poi rinomina."""
+    tmp = percorso.with_name(percorso.name + "." + uuid.uuid4().hex[:8] + ".tmp")
+    fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(testo)
+    os.replace(tmp, percorso)
+
+
+class AChiamata(Adattatore):
+    """Chiunque può rispondere: una persona, una sessione con memoria, una chat web portata a mano.
+
+    La Stanza scrive dati/giro-…/chiamate/<nome>/<id>.domanda.txt e aspetta <id>.risposta.txt,
+    che si consegna con ponte.py. Nessun processo e nessuna rete. Il filtro dei segreti vale in
+    uscita (domanda) e in entrata (risposta). «Ferma tutte» e l'attesa massima chiudono il turno.
+    """
+    def avvia(self):
+        super().avvia()
+        self.scadenza = time.monotonic() + 60 * self.voce.get("attesa_min", 30)
+
+    def casella(self):
+        chiamate = os.path.join(self.giro, "chiamate")
+        cartella_privata(chiamate)
+        posta = os.path.join(chiamate, self.nome.lower())
+        cartella_privata(posta)
+        return Path(posta)
+
+    def parla(self, testo, su_pezzo, su_fine):
+        esito = {"token": {}}
+        domanda = risposta = None
+        try:
+            self.controlla()
+            if len(testo.encode()) > MAX_PROMPT or segreti.ha_segreti(testo):
+                raise Errore("Contesto troppo lungo o possibile chiave. Chiamata annullata.")
+            posta = self.casella()
+            n = uuid.uuid4().hex
+            domanda, risposta = posta / (n + ".domanda.txt"), posta / (n + ".risposta.txt")
+            scrivi_privato(domanda, testo)
+            while not (os.path.lexists(risposta)):
+                self.controlla()
+                time.sleep(.5)
+            if os.path.islink(risposta):
+                raise Errore("Risposta non valida.")
+            corpo = leggi_limitato(risposta)
+            if corpo is None:
+                raise Errore("Risposta troppo lunga (massimo %d caratteri)." % MAX_RISPOSTA)
+            corpo = segreti.maschera(corpo.strip())
+            if not corpo:
+                raise Errore("Risposta vuota.")
+            su_pezzo(corpo)
+            esito["ok"] = True
+        except Errore as e:
+            esito["errore"] = ("Nessuna risposta di %s entro %d minuti." % (self.nome, self.voce.get("attesa_min", 30))
+                               if str(e) == "Tempo scaduto." else str(e))
+        except OSError:
+            esito["errore"] = "Chiamata non riuscita."
+        finally:
+            for f in (domanda, risposta):
+                if f:
+                    try:
+                        os.unlink(f)
+                    except OSError:
+                        pass
+        su_fine(esito)
+
+    def chiudi(self):
+        pass
+
+
 def crea(giro, config):
     """Un adattatore per ogni agente di stanza.json."""
     agenti = {}
@@ -535,4 +639,6 @@ def crea(giro, config):
             agenti[voce["nome"]] = CodexCLI(giro, voce)
         elif tipo == "api":
             agenti[voce["nome"]] = API(giro, voce)
+        elif tipo == "a-chiamata":
+            agenti[voce["nome"]] = AChiamata(giro, voce)
     return agenti
