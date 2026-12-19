@@ -1147,7 +1147,10 @@ class ProtocolloTest(unittest.TestCase):
     def test_maschera_forme_comuni(self):
         for t in ("DB_PASSWORD=Pippo123", "**Password:** Pippo123", "password di fabbrica: Pippo123",
                   "password SNMP: Pippo123", "api_key=Pippo123", "secret: Pippo123", "| password | Pippo123 |",
-                  '{"token": "Pippo123"}', "sk-" + "a1B2" * 6):
+                  '{"token": "Pippo123"}', "sk-" + "a1B2" * 6, "pin: 4821", "PIN=12345678",
+                  "pass: abc123", "chiave: Pippo12345", "Bearer " + "x1Y2" * 5, "AKIA" + "A1B2" * 4,
+                  "ghp_" + "a1B2" * 9, "xoxb-" + "a1b2" * 4, "-----BEGIN RSA " + "PRIVATE KEY-----",
+                  "eyJ" + "a" * 12 + "." + "b" * 12 + "." + "c" * 6):
             self.assertNotIn("Pippo123", segreti.maschera(t), t)
             self.assertTrue(segreti.ha_segreti(t), t)
         for t in ("Il pin: 4 del connettore", "La chiave: partire dal nodo A", "Totale 200 W, 4,17 A",
