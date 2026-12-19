@@ -105,6 +105,8 @@ Non sono un controllo della spesa.
 python3 -m unittest discover -s tests
 ```
 
+Dalla cartella principale. Devono risultare 57 prove (`Ran 57 tests`): se ne trova 0, sei nella cartella sbagliata.
+
 ## Struttura
 
 ```

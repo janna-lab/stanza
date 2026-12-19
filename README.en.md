@@ -71,6 +71,8 @@ prices, quotas and terms of use. The room's caps limit exchanges. They are not a
 python3 -m unittest discover -s tests
 ```
 
+From the main folder. You should see 57 tests (`Ran 57 tests`): if it finds 0, you are in the wrong folder.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) (in Italian).
