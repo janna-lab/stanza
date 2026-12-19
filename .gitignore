@@ -1,0 +1,16 @@
+dati/
+giro-*/
+*.sqlite
+*.sqlite-*
+*.lock
+chiamate/
+appunti.md
+diario-*.md
+stanza.json
+.env
+.env.*
+__pycache__/
+*.pyc
+.claude/
+.DS_Store
+._*

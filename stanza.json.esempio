@@ -1,0 +1,13 @@
+{
+  "nome": "La Stanza",
+  "persona": "Mario",
+  "agenti": [
+    {"nome": "Alfa", "tipo": "claude-cli", "ruolo": "architetto", "colore": "#f6b93b"},
+    {"nome": "Beta", "tipo": "codex-cli", "ruolo": "primo revisore", "colore": "#ff7a3d"},
+    {"nome": "Gamma", "tipo": "api", "fornitore": "openai", "modello": "NOME-DEL-MODELLO",
+     "chiave_env": "OPENAI_API_KEY", "ruolo": "secondo parere", "colore": "#4d8bff"},
+    {"nome": "Eco", "tipo": "simulato", "ruolo": "copione di prova", "colore": "#3dffa8"}
+  ],
+  "freni": {"max_scambi": 6, "max_testo": 4000, "max_risposta": 64000, "turni_ora": 120, "turni_giorno": 300},
+  "telefono": {"attivo": false}
+}

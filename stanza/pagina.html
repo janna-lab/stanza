@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="stanza" content="__GETTONE__">
+<title>La Stanza</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f7ff;--oro:#f6b93b;--su:env(safe-area-inset-top,0px);--giu:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html{background:#05070d}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;color:var(--ink);font:16px/1.42 -apple-system,"SF Pro Text",Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;--oriz:226px}
+button,select,textarea{font:inherit;color:inherit;background:none;border:0;min-width:0}
+button,select,summary{cursor:pointer;touch-action:manipulation}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2.5px solid var(--oro);outline-offset:2px}
+[hidden]{display:none!important}
+/* Colore e posto di ogni agente arrivano da /api/agenti (stanza.json): --c, --x, --bx, --by. */
+.pers,article{--c:#f4f7ff}
+#fondo,#fili{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fondo{z-index:-2}#fili{z-index:-1}
+#fili path{fill:none;stroke-width:1.5;stroke-linecap:round;opacity:.6}
+#fili .viva{stroke:#fff;stroke-width:4;stroke-dasharray:7 110;opacity:1;animation:corre 1.8s linear infinite}
+@keyframes corre{to{stroke-dashoffset:-234}}
+.vetro{position:relative;background:linear-gradient(160deg,#ffffff24,#ffffff0a 45%,#ffffff14),#0a1428b0;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1.5px 0 #ffffff8c,inset 0 -1px 0 #ffffff38,inset 1.5px 0 0 #ffffff2e,inset -1.5px 0 0 #ffffff2e,inset 0 18px 30px -22px #fff9,0 14px 40px -14px #000a}
+.B .vetro{box-shadow:inset 0 1.5px 0 #ffffffa8,inset 0 -1.5px 0 #a78bff88,inset 1.5px 0 0 #3ee8ff66,inset -1.5px 0 0 #ff9e7a66,inset 0 18px 30px -22px #fff9,0 14px 40px -14px #000c}
+
+header{flex:none;z-index:5;margin:calc(10px + var(--su)) 12px 0;height:52px;border-radius:99px;display:flex;align-items:center;gap:8px;padding:0 7px 0 18px}
+h1{font-size:17px;font-weight:650;white-space:nowrap}
+#linea{font-size:13px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#linea::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d5e;margin-right:6px}
+#linea.viva::before{background:#3dffa8;box-shadow:0 0 9px #3dffa8}
+#veste{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,#3ee8ff 40%,#05070d 78%);box-shadow:inset 0 0 0 1.5px #ffffff70}
+.B #veste{background:linear-gradient(#070b1a 55%,#123a5e 56%,#05070d)}
+#stop{flex:none;height:40px;padding:0 15px;border-radius:99px;font-weight:650;font-size:14px;color:#fff;background:linear-gradient(#e8485a,#cf2c40);box-shadow:inset 0 1px 0 #fff8}
+#stop.riprendi{background:linear-gradient(#ffd675,#eea51f);color:#221500}
+
+#griglia{flex:none;position:relative}
+.pers{position:absolute;left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding:0;line-height:1.3;border-radius:14px}
+.pers i{display:block;border-radius:50%;margin-bottom:6px}
+.pers b{font-size:14.5px;font-weight:650;padding:0 9px;border-radius:99px}
+.pers span{font-size:13px;white-space:nowrap;padding:1px 9px;border-radius:99px}
+.pers:disabled{opacity:1}
+.A .pers b,.A .pers span{background:#0a0e2299}.B .pers b{background:#05070db0}
+.pers[aria-pressed=true] b{background:var(--c);color:#0b1020}
+.pers[data-fase="sta scrivendo"] i{animation:respira 1.4s ease-in-out infinite}
+.pers[data-fase="sta scrivendo"] span{color:var(--c)}
+.pers[data-fase="aspetta te"] span{background:var(--oro);color:#1a1204;font-weight:650}
+.pers[data-fase=errore] i,.pers[data-fase=fermata] i{filter:grayscale(.75) brightness(.6)}
+.pers[data-fase=errore] span{color:#ffb3ba}
+@keyframes respira{50%{transform:scale(1.1);filter:brightness(1.3)}}
+
+/* A · Mare di notte */
+.A #fondo{background:radial-gradient(40% 18% at 50% calc(var(--oriz) + var(--su) - 20px),#f6b93b33,#0000),linear-gradient(#070b1a calc(var(--oriz) + var(--su)),#0b2442 calc(var(--oriz) + var(--su)),#05070d)}
+.A #fondo::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 calc(var(--oriz) + 40px),#070b1ad9 calc(var(--oriz) + 320px))}
+.A #griglia{height:calc(var(--oriz) + 50px - 62px)}
+.A .pers{top:calc(var(--oriz) - 62px - 7px)}
+.A .pers i{width:14px;height:14px;background:radial-gradient(#fff 22%,var(--c) 55%);box-shadow:0 0 16px 5px var(--c)}
+.A .pers.capo{top:calc(var(--oriz) - 62px - 98px)}
+
+/* B · Costellazione */
+.B #fondo{background:radial-gradient(60% 45% at 18% 12%,#5a360d66,#0000),radial-gradient(60% 45% at 86% 14%,#0b4a5a77,#0000),radial-gradient(60% 45% at 12% 88%,#3a1f7a77,#0000),radial-gradient(60% 45% at 90% 86%,#5e2a1c77,#0000),#04050b}
+.B #griglia{height:162px;width:100%;max-width:560px;margin:auto}
+.B .pers{top:28px}.B .pers.capo{top:12px}.B .pers i{width:78px;height:78px;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--c) 40%,#05070d 78%);box-shadow:0 0 40px -2px color-mix(in srgb,var(--c) 70%,#0000)}
+
+#lettura{flex:1;min-height:0;display:flex}
+main{min-width:0;overflow:auto;overscroll-behavior:contain;width:100%;max-width:780px;margin:0 auto;padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;-webkit-mask:linear-gradient(#0000,#000 16px);mask:linear-gradient(#0000,#000 16px)}
+main::before{content:"";margin-top:auto}
+#vuoto{text-align:center;max-width:310px;margin:0 auto 12px;padding:18px 20px;border-radius:26px}
+#vuoto strong{display:block;font-size:19px;margin-bottom:4px}
+article{flex:none;align-self:flex-start;max-width:86%;padding:10px 15px 11px;border-radius:21px}
+article b{font-size:13px;font-weight:650;color:var(--c)}
+article time{font-size:13px;opacity:.8;margin-left:9px}
+article p{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font-size:15.5px}
+article.mine{align-self:flex-end;background:linear-gradient(160deg,#ffffff4a,#ffffff18),#3b4c7ab0;--c:#fff}
+article.fra{align-self:stretch;max-width:none;border-left:3px solid var(--c)}
+article.fra:not(.aperta) p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+article .apri{font-size:14px;font-weight:650;min-height:40px;text-decoration:underline;text-underline-offset:3px}
+article details,article small{display:block;font-size:13px;opacity:.85;margin-top:5px;white-space:pre-line;overflow-wrap:anywhere}
+article.attiva p::after{content:"";display:inline-block;width:8px;height:16px;border-radius:3px;background:var(--c);margin-left:3px;vertical-align:-2px;animation:lampo 1s steps(2) infinite}
+@keyframes lampo{50%{opacity:0}}
+
+#avvisi{flex:none;width:100%;max-width:780px;margin:auto;padding:0 14px;max-height:34dvh;overflow:auto}
+#avvisi>div{border-radius:22px;padding:13px 16px;margin-bottom:10px}
+#avvisi small{display:block;color:var(--oro);font-weight:650;font-size:13px}
+#avvisi details{font-size:13.5px;padding:0 6px 8px}#avvisi summary{color:#ffb3ba}
+.tasti{display:flex;gap:10px;margin-top:10px}.tasti button{flex:1;height:44px;border-radius:99px;font-weight:650;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff55}
+.tasti .si,#invia{background:linear-gradient(#ffd675,#eea51f);color:#221500;box-shadow:inset 0 1.5px 0 #fff}
+
+footer{flex:none;width:calc(100% - 24px);max-width:756px;margin:0 auto calc(12px + var(--giu));border-radius:28px;padding:8px}
+.riga{display:flex;gap:8px;align-items:center}.riga+.riga{margin-top:7px;align-items:flex-end}
+select{height:40px;padding:0 12px;border-radius:99px;background:#ffffff26;font-weight:650;font-size:16px;flex:0 1 auto}select option{color:#111;background:#fff}
+#limite{font-size:13px;margin-left:auto;padding-right:8px;opacity:.85;white-space:nowrap}#limite.pieno{color:var(--oro);opacity:1;font-weight:650}
+textarea{flex:1;resize:none;min-height:46px;max-height:22dvh;padding:11px 12px;font-size:16px;outline-offset:-2px!important;border-radius:20px}
+textarea::placeholder{color:#dfe6f7;opacity:.85}
+#invia{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center}#invia svg{width:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#errore{font-size:14px;color:#ffc2c8;overflow-wrap:anywhere}#errore:not(:empty){padding:2px 10px 8px}
+.lato{display:none;position:fixed;bottom:24px;width:min(298px,calc(50vw - 420px));padding:16px 18px;border-radius:26px;max-height:46dvh;overflow:auto}
+.lato h2{font-size:14px;font-weight:650;margin-bottom:8px}.lato div{border-top:1px solid #ffffff26;padding:9px 0;font-size:14px;overflow-wrap:anywhere}.lato b{display:block;font-size:13px;color:var(--c)}
+#incarichi{left:24px}#fraloro{right:24px}
+
+@media(min-width:700px){
+ body{--oriz:322px}
+ header{margin:calc(16px + var(--su)) 24px 0;height:56px;padding:0 9px 0 24px}h1{font-size:19px}
+ .A #griglia{height:calc(var(--oriz) + 54px - 72px)}.A .pers{top:calc(var(--oriz) - 72px - 7px)}.A .pers.capo{top:calc(var(--oriz) - 72px - 112px)}
+ .pers b{font-size:17px}.pers span{font-size:13.5px}
+ article{max-width:74%}
+ #avvisi .carta{display:flex;align-items:center;gap:18px}.carta>p{flex:1}.carta .tasti{margin:0;flex:0 0 290px}
+}
+@media(min-width:1240px){.A .lato:not(.vuoto){display:block}}
+@media(min-width:1060px) and (min-height:640px){
+ .B{--s:min(15vw,23vh)}
+ .B #griglia{position:fixed;inset:0;max-width:none;height:auto;pointer-events:none;z-index:1}.B .pers{pointer-events:auto;top:auto}
+ .B .pers i{width:var(--s);height:var(--s);box-shadow:0 0 46px -2px color-mix(in srgb,var(--c) 75%,#0000),0 0 110px color-mix(in srgb,var(--c) 34%,#0000)}
+ .B .pers b{font-size:19px}.B .pers span{font-size:14px}
+ .B .pers,.B .pers.capo{left:var(--bx);top:var(--by)}
+ .B .pers.sinistra{left:calc(var(--s)*.5 + 4vw)}.B .pers.destra{left:calc(100% - var(--s)*.5 - 4vw)}
+ .B main,.B #avvisi{max-width:min(760px,calc(100vw - 2*var(--s) - 14vw))}.B footer{max-width:min(736px,calc(100vw - 2*var(--s) - 14vw - 24px))}
+ .B #fili{--bordo:calc((100vw - min(760px,100vw - 2*var(--s) - 14vw))/2);
+  --sfuma:linear-gradient(to right,#000 calc(var(--bordo) - 50px),transparent var(--bordo),transparent calc(100% - var(--bordo)),#000 calc(100% - var(--bordo) + 50px));
+  -webkit-mask:var(--sfuma);mask:var(--sfuma)}
+}
+@media(max-height:740px){body{--oriz:200px}}
+/* tastiera del telefono aperta: resta la riga dei nomi */
+@media(max-height:560px){
+ .A #griglia,.B #griglia{height:50px;max-width:620px;width:100%;margin:auto}
+ .A .pers,.A .pers.capo,.B .pers,.B .pers.capo{top:6px}.pers i{display:none!important}
+ .pers{left:var(--r)!important}
+ .pers b{font-size:14px}#fili,.lato{display:none!important}
+}
+
+ body.tastiera.A #griglia,body.tastiera.B #griglia{height:50px;max-width:620px;width:100%;margin:auto}
+ body.tastiera.A .pers,body.tastiera.A .pers.capo,body.tastiera.B .pers,body.tastiera.B .pers.capo{top:6px}body.tastiera .pers i{display:none!important}
+ body.tastiera .pers{left:var(--r)!important}
+ body.tastiera .pers b{font-size:14px}body.tastiera .pers span{font-size:13px}body.tastiera #fili,body.tastiera .lato{display:none!important}
+
+#telefoni{position:absolute;right:8px;top:calc(100% + 8px);width:min(360px,90vw);border-radius:24px;
+ padding:16px;background-color:#101931;max-height:65dvh;overflow:auto;font-size:15px;overflow-wrap:anywhere}
+#telefoni p{margin:8px 0}
+#telefono,#telefoni button{min-height:40px;padding:0 12px;border-radius:22px;background:#ffffff20;font-size:14px;font-weight:650}
+#telefoni .si{background:var(--oro);color:#221500}
+#elenco div{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+/* Scelta del tavolo e comandi */
+.pers{min-width:40px;min-height:40px}
+main:focus-visible,#indice:focus-visible{outline-offset:-3px}
+#scelta{flex-wrap:wrap}
+#scelta .interruttore{margin-left:auto}
+#prepara:not([hidden])~.riga #invia{width:auto;padding:0 16px;border-radius:24px;font-weight:650}
+#prepara:not([hidden])~.riga #invia svg{display:none}
+#prepara:not([hidden])~.riga #invia::after{content:"Avvia"}
+#partecipanti,#comandi,.interruttore{display:flex;gap:8px;align-items:center}
+#partecipanti{margin:8px 0 5px}
+#partecipanti button,#comandi button,#registro>.riga button,#annulla{
+ min-height:42px;padding:4px 14px;border-radius:22px;background:#ffffff1a;box-shadow:inset 0 0 0 1px #ffffff42;font-size:15px;line-height:1.2;font-weight:650}
+#partecipanti button{flex:1;color:#e3e7f2}
+#partecipanti button[aria-pressed=true]{background:var(--c);color:#091125}
+#ordine{font-size:14px;text-align:center}
+.interruttore{min-height:42px;font-size:15px;line-height:1.2;cursor:pointer;touch-action:manipulation}
+.interruttore input{appearance:none;-webkit-appearance:none;flex:none;width:36px;height:22px;border-radius:20px;background:#363f55;border:1px solid #ffffff85;cursor:pointer}
+.interruttore input::before{content:"";display:block;width:16px;height:16px;margin:2px;border-radius:50%;background:white}
+.interruttore input:checked{background:var(--oro)}
+.interruttore input:checked::before{margin-left:16px;background:#211503}
+.interruttore input:disabled{opacity:.55}
+#comandi{margin-bottom:6px;gap:10px}
+#passo{flex:1;font-size:15px;font-weight:600;line-height:1.25;padding-left:8px}
+#comandi #avanti{background:linear-gradient(#ffe49b,#f6b93b);color:#211503}
+#comandi #chiudi{background:transparent;box-shadow:none;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#chiudi.indisponibile{visibility:hidden}
+#comandi.conclusa #chiudi{background:#ffffff20;text-decoration:none;box-shadow:inset 0 0 0 1px #ffffff50}
+#rispondi{border-left:3px solid var(--oro);padding-left:10px;margin:2px 3px 6px;font-size:15px}
+#questione{flex:1;overflow-wrap:anywhere;max-height:4.3em;overflow:auto}
+#annulla{min-width:42px;padding:0}
+#forma>.riga:last-child{align-items:flex-end;margin-top:6px}
+article h3{margin:3px 0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+article.separatore{align-self:stretch;max-width:none;display:flex;gap:14px;align-items:center;color:#ffe1a0;font-size:16px;font-weight:650}
+.separatore::before,.separatore::after{content:"";height:1px;flex:1;background:#f6b93b66}
+article.conclusione,#indice .conclusione{border:2px solid var(--oro);background-color:#392d18e6}
+article.evidenza{outline:3px solid var(--c);outline-offset:3px}
+
+/* La conversazione e il registro hanno due aree di lettura indipendenti. */
+body.tavolo #fili,body.tavolo .lato,#apriRegistro,#torna{display:none}
+body.tavolo #griglia{position:static;display:flex;align-items:stretch;width:100%;max-width:880px;height:90px;margin:6px auto;pointer-events:auto}
+body.tavolo #griglia .pers{position:static;transform:none;flex:1;min-width:0;cursor:default;opacity:1;justify-content:flex-start}
+body.tavolo #griglia .pers i{display:block;width:44px;height:44px;flex:none;margin:0 0 3px;background:var(--img) center/cover;box-shadow:0 0 18px -5px var(--c)}
+body.tavolo #griglia .pers b{font-size:15px;background:#080e1fda;color:var(--c)}
+body.tavolo #griglia .pers span{white-space:normal;padding:0 2px;font-size:13px}
+body.tavolo #griglia .esclusa{opacity:.55}
+body.tavolo #lettura{width:100%;max-width:1440px;margin:0 auto 10px;padding:0 16px 0 2px;gap:6px}
+body.tavolo main{flex:1;max-width:none}
+body.tavolo main::before{display:none}
+body.tavolo footer{max-width:1408px;width:calc(100% - 32px)}
+#registro{flex:0 0 38%;min-width:0;display:flex;flex-direction:column;border-radius:26px;padding:10px 6px;background-color:#081124ca}
+#registro>.riga{padding:0 10px 8px;border-bottom:1px solid #ffffff26}
+#registro h2{margin-right:auto;font-size:18px}
+#registro>.riga #vaiDomande,#apriRegistro{color:#ffe09b}
+#indice{overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-gutter:stable;padding:5px 8px 12px}
+#indice h3{font-size:16px;line-height:1.3;margin:16px 6px 6px;color:#d4def2}
+#indice .domande{color:#ffdc91}
+#indice p{font-size:15px;margin:6px;overflow-wrap:anywhere}
+#indice button{display:block;position:relative;text-align:left;width:100%;padding:10px 10px 10px 30px;min-height:44px;border-radius:16px;overflow-wrap:anywhere}
+#indice button::before{content:"";position:absolute;top:17px;left:10px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 9px color-mix(in srgb,var(--c) 55%,transparent)}
+#indice button>strong{display:block;font-size:16px;line-height:1.32}
+#indice button small{display:block;color:var(--c);font-size:14px;margin-top:3px}
+#indice button span{display:block;white-space:pre-wrap;margin:6px 0}
+#indice button.domanda{background:#f6b93b12;margin-bottom:4px}
+#indice button[aria-current=true]{background-color:#ffffff20;box-shadow:inset 0 0 0 1px var(--c)}
+@media(hover:hover){
+ #indice button:hover,#comandi button:enabled:hover,#partecipanti button[aria-pressed=false]:hover{background-color:#ffffff25}
+ #partecipanti button:hover,#comandi button:enabled:hover{filter:brightness(1.15)}
+}
+@media(max-width:1059.98px){
+ body.tavolo #lettura{padding:0;margin-bottom:0}
+ body.tavolo main{max-width:780px}
+ body.tavolo footer{max-width:756px;width:calc(100% - 24px)}
+ #registro{position:absolute;inset:0;z-index:10;max-width:none;background-color:#091123;border-radius:0;padding:calc(10px + var(--su)) 5px calc(6px + var(--giu))}
+ #apriRegistro,#torna{display:block}
+ #comandi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.28fr);grid-template-areas:"passo chiudi apri" "avanti fine sole";gap:5px}
+ #comandi.conclusa{grid-template-areas:"passo passo apri" "avanti chiudi sole"}
+ #passo{grid-area:passo;overflow-wrap:anywhere}
+ #apriRegistro{grid-area:apri}
+ #avanti{grid-area:avanti}
+ #concludi{grid-area:fine}
+ #chiudi{grid-area:chiudi}
+ #comandi .interruttore{grid-area:sole;justify-content:center}
+ #comandi button,#comandi #chiudi{padding:3px 5px}
+}
+@media(max-width:540px){
+ header{gap:5px;padding:0 5px 0 10px;margin-left:6px;margin-right:6px}
+ h1{font-size:15px}
+ #telefono,#stop{font-size:13px;padding:0 9px}
+ #linea{min-width:10px}
+ #scelta select{padding:0 8px}
+ #limite:empty{display:none}
+ #partecipanti{gap:4px}
+ #partecipanti button,#registro>.riga button{font-size:14px;padding:4px 7px}
+ #comandi button,#comandi #chiudi,#comandi .interruttore,#passo{font-size:14px;line-height:1.18}
+ #passo{padding:0 2px;font-size:13px}
+ #comandi .interruttore{gap:5px}
+ body.tavolo #griglia{height:102px}
+ body .pers span{font-size:13px;padding:1px 3px}
+ body:not(.tavolo) .pers span{max-width:24vw;white-space:normal}
+}
+@media(max-height:560px){
+ body.tavolo #griglia{height:54px;margin:3px auto}
+ #avvisi{max-height:22vh}
+ footer{margin-bottom:calc(4px + var(--giu))}
+}
+body.tastiera.tavolo #griglia{height:54px;margin:3px auto}
+body.tastiera #avvisi{max-height:18%}
+body.tastiera textarea{max-height:64px}
+body.tastiera footer{margin-bottom:4px}
+/* Anche quando la tastiera lascia pochi centimetri, il campo rimane raggiungibile. */
+body.stretta #griglia{display:none}
+body.stretta header{margin-top:var(--su);height:44px}
+body.stretta footer{max-height:calc(80% - 52px - var(--su));overflow-y:auto;overscroll-behavior:contain}
+body.stretta #questione{max-height:2.84em}
+body.stretta textarea{max-height:46px}
+body.stretta #forma>.riga:last-child{position:sticky;bottom:0;background:#141e34;border-radius:22px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+</style>
+<body class="B">
+<div id="fondo"></div><svg id="fili" aria-hidden="true"></svg>
+<header class="vetro"><h1>La Stanza</h1><span id="linea" role="status">Connessione…</span>
+ <button id="telefono" hidden aria-expanded="false" aria-controls="telefoni">Telefono</button>
+ <section class="vetro" id="telefoni" hidden aria-label="Telefoni">
+ <strong>Telefoni</strong><p id="rete"></p>
+ <button id="aggiungi" class="si">Aggiungi telefono</button>
+ <div id="domanda" hidden><p id="codice"></p><div class="tasti">
+ <button class="si" id="accetta">Sì, fallo entrare</button><button id="nega">No</button></div></div>
+ <div id="elenco"></div></section>
+ <button id="veste"></button><button id="stop" disabled>Ferma tutte</button></header>
+<div id="griglia"></div>
+<div id="lettura">
+<main id="chat" aria-label="Conversazione" tabindex="0">
+ <div id="vuoto" class="vetro"><strong>Da dove cominciamo?</strong>Scrivi a tutti o tocca un nome. <span id="avvertenza">Usa solo dati inventati.</span></div>
+</main>
+<aside id="registro" class="vetro" aria-labelledby="titoloRegistro" hidden>
+ <div class="riga">
+  <h2 id="titoloRegistro">Registro</h2>
+  <button id="vaiDomande" type="button"></button>
+  <button id="torna" type="button">Torna</button>
+ </div>
+ <div id="indice" role="region" aria-label="Interventi del tavolo" tabindex="0"></div>
+</aside>
+</div>
+<div id="avvisi" aria-live="polite"></div>
+<footer class="vetro">
+ <div id="errore" role="alert"></div>
+ <form id="forma">
+ <div id="scelta" class="riga"><select id="a" aria-label="Destinatario"><option value="tutte">Tutti</option></select>
+ <select id="resp" aria-label="Tipo di messaggio e responsabile"><option value="">Discussione</option></select>
+ <span id="limite"></span>
+ <label class="interruttore" hidden><input id="soleInizio" type="checkbox" role="switch">Andate da soli</label></div>
+ <div id="prepara" hidden>
+  <div id="partecipanti" role="group" aria-label="Scegli almeno due agenti"></div>
+  <p id="ordine" aria-live="polite"></p>
+ </div>
+ <div id="comandi" hidden>
+  <span id="passo" role="status"></span>
+  <button type="button" id="apriRegistro" aria-controls="registro" aria-expanded="false">Registro</button>
+  <button type="button" id="avanti">Avanti</button>
+  <button type="button" id="concludi">Concludete</button>
+  <label class="interruttore"><input id="sole" type="checkbox" role="switch">Andate da soli</label>
+  <button type="button" id="chiudi">Chiudi il tavolo</button>
+ </div>
+ <div id="rispondi" class="riga" hidden>
+  <span id="questione"></span><button type="button" id="annulla" aria-label="Annulla risposta">✕</button>
+ </div>
+ <div class="riga"><textarea id="testo" rows="1" maxlength="4000" required aria-label="Messaggio" placeholder="Scrivi alla squadra"></textarea>
+ <button id="invia" aria-label="Invia" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+ </form>
+</footer>
+<aside id="incarichi" class="lato vetro vuoto" aria-label="Incarichi"></aside><aside id="fraloro" class="lato vetro vuoto" aria-label="Fra loro"></aside>
+<script>
+"use strict";
+(async()=>{
+const $=id=>document.getElementById(id);
+function nodo(tag,contenuto="",classe=""){
+  const e=document.createElement(tag); e.textContent=contenuto; if(classe)e.className=classe; return e;
+}
+const gettone=location.hash.slice(1)||document.querySelector('meta[name="stanza"]').content;
+const telefono=!!document.querySelector('meta[name="stanza"]').content;
+/* Chi siede al tavolo lo dice la configurazione (stanza.json), non questa pagina. */
+let config;
+try{
+  const r=await fetch("/api/agenti",{headers:{"X-Gettone":gettone}});
+  if(!r.ok)throw Error();
+  config=await r.json();
+}catch(e){
+  $("linea").textContent=gettone?"Riapri il link del terminale":"Apri il link del terminale";return;
+}
+const persona=config.persona, maxScambi=config.max_scambi;
+const nomi=config.agenti.map(x=>x.nome), capo=nomi[0];
+document.title=config.nome; document.querySelector("h1").textContent=config.nome;
+$("testo").maxLength=config.max_testo;
+/* Il colore di ogni agente per messaggi e pannelli: classe ag-Nome (nomi e colori già controllati dal server). */
+const tinte=document.createElement("style");
+tinte.textContent=config.agenti.filter(x=>/^[A-Za-z][A-Za-z0-9]*$/.test(x.nome)&&/^#[0-9a-fA-F]{6}$/.test(x.colore))
+  .map(x=>".ag-"+x.nome+"{--c:"+x.colore+"}").join("\n");
+document.head.append(tinte);
+const chat=$("chat"), a=$("a"), resp=$("resp"), testo=$("testo"), stopBtn=$("stop"), largo=matchMedia("(min-width:700px)");
+const schede=new Map(), messaggi=new Map(), dati=new Map(), aperte=new Set();
+let segue=true, stato, online=false, ultimo=0, invio=false, pendente=null;
+/* Chi ha lasciato la configurazione resta leggibile nei messaggi di prima. */
+const agenti=new Set(nomi), colori=new Map(config.agenti.map(x=>[x.nome,x.colore]));
+const ordineTavolo=[...nomi.slice(1),capo], partecipanti=new Set(ordineTavolo.slice(0,4));
+const affiancati=matchMedia("(min-width:1060px)"), registro=$("registro"), indice=$("indice");
+let riferimento=null, segueRegistro=true, operazione=false, avanzamento=null, apertura=null;
+const scelte=()=>ordineTavolo.filter(n=>partecipanti.has(n));
+const prepara=()=>!stato?.tavolo&&resp.value==="tavolo";
+
+/* Vesti: A mare di notte, B costellazione. La scelta resta su questo dispositivo. */
+let veste="B"; try{if(localStorage.getItem("stanza-veste")==="A")veste="A"}catch(e){}
+function vesti(){
+  document.body.classList.remove("A","B");document.body.classList.add(veste);
+  const altra=veste==="A"?"Costellazione":"Mare di notte";
+  $("veste").title="Passa a "+altra; $("veste").setAttribute("aria-label","Cambia veste, passa a "+altra);
+  requestAnimationFrame(fili);
+}
+$("veste").onclick=()=>{veste=veste==="A"?"B":"A";try{localStorage.setItem("stanza-veste",veste)}catch(e){}vesti()};
+
+/* Posti: il primo agente al centro, gli altri ai lati. --x per le vesti, --r per la riga
+   unica (tastiera aperta), --bx/--by per la Costellazione sullo schermo largo. */
+const ai_lati=nomi.slice(1), metà=Math.ceil(ai_lati.length/2);
+const fila=[...ai_lati.slice(0,metà),capo,...ai_lati.slice(metà)];
+function posto(nome){
+  const i=nomi.indexOf(nome), r=8+84*(fila.indexOf(nome)+.5)/nomi.length;
+  if(i===0)return {x:50,r,lato:"sinistra",y:50};
+  const k=i-1, n=ai_lati.length, x=n===1?78:r;
+  // Costellazione larga: fino a tre a destra, gli altri a sinistra sopra e sotto il primo.
+  const destra=Math.min(n,3);
+  if(k<destra)return {x,r,lato:"destra",y:[[50],[20,80],[20,50,80]][destra-1][k]};
+  return {x,r,lato:"sinistra",y:[20,80][k-destra]};
+}
+for(const nome of nomi){
+  a.add(new Option(nome,nome));
+  const p=posto(nome);
+  const b=nodo("button","","pers "+p.lato+(nome===capo?" capo":"")); b.type="button"; b.append(nodo("i"),nodo("b",nome),nodo("span","attendi"));
+  b.style.setProperty("--c",colori.get(nome)); b.style.setProperty("--x",p.x+"%"); b.style.setProperty("--r",p.r+"%");
+  b.style.setProperty("--bx",p.x+"%"); b.style.setProperty("--by","calc("+p.y+"vh - var(--s,0px)*.5)");
+  const ruolo=config.agenti.find(x=>x.nome===nome).ruolo; if(ruolo)b.title=ruolo;
+  b.onclick=()=>{a.value=a.value===nome?"tutte":nome;destinazione()};
+  $("griglia").append(b); schede.set(nome,b);
+}
+function destinazione(){
+  const prima=resp.value;
+  resp.replaceChildren(new Option("Discussione",""));
+  if(stato && "tavolo" in stato)resp.add(new Option("Tavolo","tavolo"));
+  for(const n of nomi) if(a.value==="tutte"||a.value===n)resp.add(new Option(a.value==="tutte"?"Incarico a "+n:"Incarico",n));
+  if([...resp.options].some(o=>o.value===prima))resp.value=prima;
+  modo();
+}
+a.onchange=destinazione;
+resp.onchange=modo;
+function modo(){
+  const tavolo=stato?.tavolo, tema=prepara();
+  $("scelta").hidden=!!tavolo;
+  a.hidden=tema;
+  $("limite").hidden=tema;
+  $("prepara").hidden=$("soleInizio").parentElement.hidden=!tema;
+  $("comandi").hidden=!tavolo;
+  for(const [n,b] of schede){
+    b.disabled=!!tavolo||tema;
+    b.classList.toggle("esclusa",!!tavolo&&!tavolo.chi.includes(n));
+    b.setAttribute("aria-pressed",String(tavolo?tavolo.chi.includes(n):tema?partecipanti.has(n):a.value===n));
+  }
+  const m=dati.get(riferimento);
+  $("rispondi").hidden=!m;
+  $("questione").textContent=m?"Rispondi a "+m.da+": "+titoloDi(m):"";
+  testo.placeholder=tema?"Scrivi il tema del tavolo":m?"Rispondi a "+m.da:tavolo?"Scrivi a tutti per il prossimo giro":
+    a.value==="tutte"?"Scrivi alla squadra":"Scrivi a "+a.value;
+  testo.setAttribute("aria-label",testo.placeholder);
+  $("invia").setAttribute("aria-label",tema?"Avvia il tavolo":m?"Invia a "+m.da:tavolo?"Invia a tutti":"Invia");
+  controlli();
+}
+function aggiornaScelte(){
+  const chi=scelte();
+  for(const b of $("partecipanti").children){
+    const scelta=partecipanti.has(b.textContent);
+    b.setAttribute("aria-pressed",String(scelta));
+    b.setAttribute("aria-disabled",String(scelta&&chi.length===2));
+  }
+  $("ordine").textContent="Comincia "+chi[0]+", chiude "+chi[chi.length-1]+". Scegline almeno due.";
+}
+for(const nome of ordineTavolo){
+  const b=nodo("button",nome);b.type="button";b.style.setProperty("--c",colori.get(nome));
+  b.onclick=()=>{
+    if(partecipanti.has(nome)){
+      if(partecipanti.size===2)return;
+      partecipanti.delete(nome);
+    }else partecipanti.add(nome);
+    aggiornaScelte();modo();
+  };
+  $("partecipanti").append(b);
+}
+aggiornaScelte();
+
+/* Fili di luce. Il punto che corre segue una chiamata vera fra due agenti. */
+let chiamata=null;
+function centro(n){
+  const e=schede.get(n);
+  const r=e.firstChild.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];
+}
+function fili(){
+  const svg=$("fili"); svg.setAttribute("viewBox","0 0 "+innerWidth+" "+innerHeight); svg.replaceChildren();
+  if(stato?.tavolo)return;
+  const tratto=(da,a2,colore,viva)=>{
+    const [x,y]=centro(da),[u,v]=centro(a2),p=document.createElementNS("http://www.w3.org/2000/svg","path");
+    const piega=veste==="A"?(da===capo?10:14):Math.min(60,Math.hypot(u-x,v-y)*.16);
+    const cx=(x+u)/2+(Math.abs(x-u)<9?(x<innerWidth/2?piega:-piega):0),cy=(y+v)/2+(Math.abs(x-u)<9?0:piega);
+    p.setAttribute("d",`M${x} ${y}Q${cx} ${cy} ${u} ${v}`); p.setAttribute("stroke",colore); if(viva)p.setAttribute("class","viva"); svg.append(p);
+  };
+  const coppie=ai_lati.map(n=>[capo,n]);
+  for(const [x,y] of coppie)tratto(x,y,"#e9c98f");
+  if(chiamata)tratto(chiamata[0],chiamata[1],"#fff",true);
+}
+addEventListener("resize",()=>requestAnimationFrame(fili));
+
+const intestazioni={"X-Gettone":gettone,"Content-Type":"application/json"};
+let richiesta="", elenco="", aggiornamento=0;
+async function aggiorna(){
+  const numero=++aggiornamento;
+  try{
+    const r=await fetch("/telefoni",{method:"POST",headers:intestazioni,body:"{}"});
+    if(r.status===404){$("telefono").textContent="Solo qui";$("telefono").disabled=true;return}
+    if(!r.ok)throw Error();
+    const s=await r.json();
+    if(numero!==aggiornamento)return;
+    $("telefono").textContent=s.url?"Telefono":"Solo qui";
+    const q=s.richiesta;
+    $("rete").textContent=!s.url?"Telefono non disponibile. La Stanza è aperta solo su questo computer.":
+      q?.accettata?"Attendo il telefono…":s.aperta?"Entro due minuti apri sul telefono "+s.url:"Sul telefono apri "+s.url;
+    $("aggiungi").disabled=!s.url||s.aperta;
+    $("domanda").hidden=!q||q.accettata;
+    if(q&&!q.accettata&&q.id!==richiesta){
+      richiesta=q.id;
+      $("codice").textContent="Un telefono vuole entrare. Codice "+q.codice+", indirizzo "+q.ip+". È il tuo?";
+      $("telefoni").hidden=false;$("telefono").setAttribute("aria-expanded","true");
+    }
+    const nuovo=JSON.stringify(s.telefoni);
+    if(elenco!==nuovo){
+      elenco=nuovo;$("elenco").replaceChildren();
+      for(const t of s.telefoni){
+        const d=nodo("div"), b=nodo("button","Togli");
+        b.onclick=()=>gestisci("/togli",{id:t.id});
+        d.append(nodo("span",t.ip+" · fino al "+new Date(t.scade*1000).toLocaleDateString("it")),b);
+        $("elenco").append(d);
+      }
+    }
+  }catch(e){$("rete").textContent="Il computer non risponde."}
+  if(numero===aggiornamento)setTimeout(()=>{if(numero===aggiornamento)aggiorna()},$("telefoni").hidden?5000:1500);
+}
+async function gestisci(url,dati){
+  await comando(url,dati);aggiorna();
+}
+if(!telefono&&gettone){
+  $("telefono").hidden=false;
+  $("telefono").onclick=()=>{
+    $("telefoni").hidden=!$("telefoni").hidden;
+    $("telefono").setAttribute("aria-expanded",String(!$("telefoni").hidden));aggiorna();
+  };
+  $("aggiungi").onclick=()=>gestisci("/aggiungi");
+  $("accetta").onclick=()=>gestisci("/decidi",{id:richiesta,consenti:true});
+  $("nega").onclick=()=>gestisci("/decidi",{id:richiesta,consenti:false});
+  aggiorna();
+}
+async function comando(url,corpo={}){
+  $("errore").textContent="";
+  try{
+    const r=await fetch(url,{method:"POST",headers:intestazioni,body:JSON.stringify(corpo)});
+    if(!r.ok)throw Error(r.status===400?(await r.json()).errore:"Richiesta rifiutata. Verifica il link.");
+    return true;
+  }catch(e){$("errore").textContent=e instanceof TypeError?"Conferma mancante. Riprova lo stesso comando.":e.message;return false}
+}
+function controlli(){
+  const t=stato?.tavolo, fermo=!online||!stato||stato.pausa;
+  $("invia").disabled=invio||fermo||!testo.value.trim()||!!apertura?.confermata;
+  stopBtn.disabled=!stato||(stato.pausa&&!stato.pronte);
+  if(!t)return;
+  const attesa=t.fase==="attesa", conclusa=t.fase==="conclusa";
+  const bloccato=fermo||operazione||avanzamento?.confermato||!(attesa||conclusa);
+  $("avanti").disabled=!!bloccato||(t.giro>=6&&!t.tocca);
+  $("concludi").disabled=!!bloccato;
+  $("chiudi").disabled=!online||operazione||invio;
+  $("sole").disabled=fermo||operazione;
+}
+function tentativo(prima,corpo){
+  const chiave=JSON.stringify(corpo);
+  if(prima?.chiave===chiave)return prima;
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+  return {chiave,id};
+}
+testo.oninput=()=>{testo.style.height="auto";testo.style.height=testo.scrollHeight+"px";controlli()};
+testo.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(hover:hover)").matches){e.preventDefault();$("forma").requestSubmit()}};
+$("forma").onsubmit=async e=>{
+  e.preventDefault(); if($("invia").disabled)return;
+  const tema=prepara(), t=stato.tavolo, rif=riferimento, bozza=testo.value;
+  const corpo=tema?{tema:bozza,chi:scelte(),sole:$("soleInizio").checked}:
+    t?(rif?{a:dati.get(rif).da,testo:bozza,rif}:{a:"tutte",testo:bozza}):
+    {a:a.value,testo:bozza,responsabile:resp.value||null};
+  const richiesta=tema?(apertura=tentativo(apertura,corpo)):
+    (pendente=tentativo(pendente,[t?.radice,corpo]));
+  invio=true;controlli();
+  if(await comando(tema?"/tavolo":"/invia",{...corpo,id:richiesta.id})){
+    if(tema)richiesta.confermata=true;
+    else pendente=null;
+    if(testo.value===bozza){
+      testo.value="";testo.oninput();
+      if(rif&&rif===riferimento)seleziona(null);
+    }
+    if(!t||segue){segue=true;chat.scrollTop=chat.scrollHeight}
+  }
+  invio=false;controlli();
+};
+async function azioneTavolo(url,corpo){
+  if(operazione||!stato?.tavolo)return;
+  operazione=true;controlli();
+  const ok=await comando(url,corpo);
+  operazione=false;
+  if(url==="/sole"&&!ok&&stato.tavolo)$("sole").checked=!!stato.tavolo.sole;
+  if(url==="/avanti"&&ok&&avanzamento?.id===corpo.id)avanzamento.confermato=true;
+  controlli();
+}
+function avanti(concludi){
+  const t=stato.tavolo;
+  avanzamento=tentativo(avanzamento,[t.radice,t.giro,t.fase,concludi]);
+  return azioneTavolo("/avanti",{id:avanzamento.id,concludi});
+}
+$("avanti").onclick=()=>avanti(false);
+$("concludi").onclick=()=>avanti(true);
+$("sole").onchange=()=>azioneTavolo("/sole",{sole:$("sole").checked});
+$("chiudi").onclick=()=>azioneTavolo("/chiuditavolo",{});
+stopBtn.onclick=()=>comando(stato.pausa?"/riprendi":"/ferma");
+function mostraTavolo(prima,s){
+  const t=s.tavolo, precedente=prima?.tavolo;
+  const cambio=t?.radice!==precedente?.radice;
+  if(cambio){
+    if(apertura&&t?.radice===apertura.id&&testo.value===JSON.parse(apertura.chiave).tema){
+      testo.value="";testo.oninput();
+    }
+    apertura=null;
+    messaggi.get(riferimento)?.classList.remove("evidenza");
+    riferimento=null;segueRegistro=true;
+    document.body.classList.toggle("tavolo",!!t);
+    a.value="tutte";resp.value="";$("soleInizio").checked=false;
+    for(const n of ordineTavolo)partecipanti.add(n);
+    aggiornaScelte();vistaRegistro(false);
+    indice.replaceChildren();
+    if(t)aggiornaRegistro();
+  }
+  if(cambio||("tavolo" in s)!==!!(prima&&"tavolo" in prima))destinazione();
+  if(cambio||t?.fase!==precedente?.fase||t?.giro!==precedente?.giro)avanzamento=null;
+  if(!t)return;
+  const conclusa=t.fase==="conclusa", attesa=t.fase==="attesa";
+  $("comandi").classList.toggle("conclusa",conclusa);
+  $("avanti").textContent=conclusa?"Un altro giro":"Avanti";
+  $("concludi").hidden=conclusa;
+  $("chiudi").classList.toggle("indisponibile",!attesa&&!conclusa);
+  $("sole").checked=!!t.sole;
+  const giro="Giro "+t.giro;
+  $("passo").textContent=s.pausa?"Stanza ferma":
+    conclusa?"Conclusione pronta":
+    attesa?(t.tocca?giro+" interrotto":giro+" finito, ti aspettano"):
+    s.verifiche.some(v=>v.nome===t.tocca)?t.tocca+" aspetta te":
+    t.tocca?"Sta parlando "+t.tocca:t.fase==="conclusione"?"Conclusione in corso":giro;
+}
+function mostraStato(s){
+  const prima=stato;
+  stato=s;mostraTavolo(prima,s);
+  if(online)$("linea").textContent=s.simulata?"Prova":"In linea";
+  stopBtn.textContent=s.pausa?(s.pronte?"Riprendi":"In arresto…"):"Ferma tutte";
+  stopBtn.classList.toggle("riprendi",s.pausa&&s.pronte);
+  $("limite").textContent=s.scambi>=maxScambi?maxScambi+" scambi, limite raggiunto":s.scambi?s.scambi+" di "+maxScambi+" scambi":"";
+  $("limite").classList.toggle("pieno",s.scambi>=maxScambi);
+  const errori=new Map();
+  for(const [n,b] of schede){
+    const info=s.agenti[n], attende=s.verifiche.some(v=>v.nome===n);
+    b.dataset.fase=attende&&!s.pausa?"aspetta te":info.fase;
+    b.lastChild.textContent=b.dataset.fase==="aspetta"?"in coda":b.dataset.fase==="errore"?"non disponibile":
+      {libera:"libero",fermata:"fermo"}[b.dataset.fase]||b.dataset.fase;
+    if(info.errore)errori.set(info.errore,[...(errori.get(info.errore)||[]),n]);
+  }
+  if(chiamata&&(s.pausa||["libera","errore"].includes(s.agenti[chiamata[1]].fase))){chiamata=null}
+  fili();controlli();
+  mostraAvvisi(s,errori);
+}
+let ultimiAvvisi="";
+function mostraAvvisi(s,errori){
+  const chiave=JSON.stringify([s.pausa,s.verifiche,[...errori]]);
+  if(chiave===ultimiAvvisi)return;
+  ultimiAvvisi=chiave;
+  const avvisi=$("avvisi");avvisi.replaceChildren();
+  for(const v of s.verifiche){
+    const d=nodo("div","","vetro carta"),p=nodo("p","Il lavoro si è interrotto a metà. Vuoi che riprovi?"),t=nodo("div","","tasti");
+    if(v.quando){
+      const ora=new Date(Math.ceil(v.quando)*1000);
+      p.textContent="Limite del telefono raggiunto. Puoi riprovare dal "+ora.toLocaleString("it")+". Dal computer puoi farlo subito.";
+    }
+    p.prepend(nodo("small",v.nome+" aspetta te")); p.append(nodo("br"),"«"+v.testo.slice(0,90)+"»");
+    for(const riprova of [true,false]){
+      const b=nodo("button",riprova?"Sì, riprova":"No",riprova?"si":"");
+      b.disabled=s.pausa;b.onclick=()=>comando("/verifica",{msg:v.msg,nome:v.nome,riprova});
+      t.append(b);
+    }
+    d.append(p,t);avvisi.append(d);
+  }
+  if(errori.size){
+    const d=nodo("details");d.append(nodo("summary",[...errori.values()].flat().join(", ")+": perché non risponde"));
+    for(const [errore,chi] of errori)d.append(nodo("p",chi.join(" e ")+". "+errore));
+    avvisi.append(d);
+  }
+}
+/* Un titolo riconosciuto è già nell'intestazione. Il testo originale resta in dati. */
+function parti(m){
+  if(!m.titolo)return {titolo:"",corpo:m.testo};
+  const prima=m.testo.trimStart().split("\n",1)[0].replaceAll("*","").trim();
+  const intestazione=/^(?:proposta|critica|domanda|d['’]accordo|contraria|cambio idea|risposta|conclusione)\s*:\s*(.+)$/i.exec(prima);
+  if(!intestazione)return {titolo:m.titolo,corpo:m.testo};
+  return {titolo:m.titolo,corpo:m.testo.trimStart().replace(/^[^\n]*\n?/,"").trimStart()};
+}
+function titoloDi(m){return m.titolo||m.testo.trim().slice(0,90)||"Intervento"}
+function grassetto(el,testo){
+  let da=0;
+  for(const punto of testo.matchAll(/\*\*([^\s*](?:[^*\n]*[^\s*])?)\*\*/g)){
+    if(testo[punto.index-1]==="*"||testo[punto.index+punto[0].length]==="*")continue;
+    el.append(document.createTextNode(testo.slice(da,punto.index)),nodo("strong",punto[1]));
+    da=punto.index+punto[0].length;
+  }
+  el.append(document.createTextNode(testo.slice(da)));
+}
+
+/* Sul telefono il registro è una vista a tutto schermo. */
+function vistaRegistro(apri){
+  const modale=!!stato?.tavolo&&!affiancati.matches&&apri;
+  registro.hidden=!stato?.tavolo||(!affiancati.matches&&!modale);
+  $("apriRegistro").setAttribute("aria-expanded",String(modale));
+  for(const el of [document.querySelector("header"),$("griglia"),chat,$("avvisi"),$("forma")])el.inert=modale;
+  if(modale){
+    registro.setAttribute("role","dialog");registro.setAttribute("aria-modal","true");
+    segueRegistro=indice.scrollHeight-indice.scrollTop-indice.clientHeight<=3;
+    $("torna").focus({preventScroll:true});
+  }else{
+    registro.removeAttribute("role");registro.removeAttribute("aria-modal");
+  }
+}
+$("apriRegistro").onclick=()=>vistaRegistro(true);
+$("torna").onclick=()=>{vistaRegistro(false);$("apriRegistro").focus({preventScroll:true})};
+affiancati.addEventListener("change",()=>{
+  const dentro=registro.contains(document.activeElement);
+  vistaRegistro(false);
+  if(dentro&&registro.hidden)$("apriRegistro").focus({preventScroll:true});
+});
+function seleziona(m){
+  messaggi.get(riferimento)?.classList.remove("evidenza");
+  riferimento=m?.id||null;
+  for(const b of indice.querySelectorAll("button[data-msg]"))b.setAttribute("aria-current",String(b.dataset.msg===riferimento));
+  if(!affiancati.matches)vistaRegistro(false);
+  modo();
+  if(!m){segue=chat.scrollHeight-chat.scrollTop-chat.clientHeight<=3;return}
+  const el=messaggi.get(m.id);
+  el.classList.add("evidenza");
+  segue=false;
+  testo.focus({preventScroll:true});
+  chat.scrollTop+=el.getBoundingClientRect().top-chat.getBoundingClientRect().top-22;
+}
+$("annulla").onclick=()=>{seleziona(null);testo.focus({preventScroll:true})};
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||e.defaultPrevented)return;
+  if(!registro.hidden&&!affiancati.matches)$("torna").click();
+  else if(riferimento)$("annulla").click();
+});
+$("vaiDomande").onclick=()=>{
+  const domanda=indice.querySelector(".domanda");
+  segueRegistro=false;
+  indice.scrollTop=domanda?Math.max(0,domanda.offsetTop-indice.offsetTop-45):0;
+  (domanda||indice).focus({preventScroll:true});
+};
+
+/* Mantieni gli stessi pulsanti e il punto di lettura anche se cambia il numero di domande. */
+function aggiornaRegistro(){
+  const t=stato.tavolo;
+  const lista=[...dati.values()].filter(m=>m.radice===t.radice);
+  const risposte=new Set(lista.filter(m=>m.da===persona&&m.rif).map(m=>m.rif));
+  const interventi=lista.filter(m=>schede.has(m.da)&&m.stato==="risposto");
+  const domande=interventi.filter(m=>m.genere==="domanda"&&!risposte.has(m.id));
+  const finale=interventi.filter(m=>m.genere==="conclusione").pop();
+  const n=domande.length, quante=n===1?"1 domanda":n+" domande";
+  $("apriRegistro").textContent="Registro ("+n+")";
+  $("apriRegistro").setAttribute("aria-label","Registro, "+quante+" per te");
+  $("vaiDomande").textContent=quante;
+  const esistenti=new Map([...indice.children].map(el=>[el.dataset.voce,el]));
+  const esistentiPrima=new Set(esistenti.keys()), segueOra=segueRegistro&&!registro.hidden;
+  const bordo=indice.getBoundingClientRect().top;
+  const ancora=segueOra||registro.hidden?null:[...esistenti.values()].find(el=>el.getBoundingClientRect().bottom>bordo);
+  const y=ancora?.getBoundingClientRect().top;
+  const voci=[];
+  function voce(id,tag,etichetta,classe=""){
+    const el=esistenti.get(id)||nodo(tag,etichetta,classe);
+    el.dataset.voce=id;voci.push(el);esistenti.delete(id);
+    return el;
+  }
+  function riga(m,tipo){
+    const b=voce(tipo+m.id,"button","","ag-"+m.da+" "+tipo);
+    b.type="button";b.dataset.msg=m.id;
+    b.setAttribute("aria-current",String(m.id===riferimento));
+    const sotto=m.da+" · "+(m.genere||"intervento")+(risposte.has(m.id)?" · hai risposto":"");
+    if(b.lastChild?.textContent===sotto&&b.dataset.titolo===titoloDi(m))return;
+    b.dataset.titolo=titoloDi(m);
+    const titolo=nodo("strong");grassetto(titolo,titoloDi(m));b.replaceChildren(titolo);
+    if(tipo==="conclusione"){
+      const testo=nodo("span");grassetto(testo,parti(m).corpo);b.append(testo);
+    }
+    b.append(nodo("small",sotto));b.onclick=()=>seleziona(m);
+  }
+  if(finale)riga(finale,"conclusione");
+  voce("domande","h3","Domande per te","domande");
+  if(!n)voce("nessuna","p","Nessuna domanda aperta.");
+  for(const m of domande)riga(m,"domanda");
+  for(const m of lista){
+    if(m.genere==="giro")voce("giro"+m.id,"h3",m.testo);
+    else if(schede.has(m.da)&&m.stato==="risposto")riga(m,"intervento");
+  }
+  for(const el of esistenti.values())el.remove();
+  let prossimo=indice.firstChild;
+  for(const el of voci){
+    if(el!==prossimo)indice.insertBefore(el,prossimo);
+    prossimo=el.nextSibling;
+  }
+  if(finale&&!esistentiPrima.has("conclusione"+finale.id)){segueRegistro=false;indice.scrollTop=0}
+  else if(segueOra)indice.scrollTop=indice.scrollHeight;
+  else if(ancora?.isConnected)indice.scrollTop+=ancora.getBoundingClientRect().top-y;
+}
+
+/* Anche da aperto misura le due righe alla larghezza corrente, senza richiudere la scheda. */
+function misura(el){
+  const b=el.querySelector(".apri");
+  if(!b)return;
+  const aperta=el.classList.contains("aperta"), p=el.querySelector("p");
+  if(aperta)el.classList.remove("aperta");
+  b.hidden=p.scrollHeight<=p.clientHeight+1;
+  if(aperta)el.classList.add("aperta");
+}
+const misuraScambi=new ResizeObserver(voci=>{
+  for(const voce of voci)misura(voce.target);
+  if(segue)chat.scrollTop=chat.scrollHeight;
+});
+function mostra(m){
+  $("vuoto").hidden=true; dati.set(m.id,m);
+  let el=messaggi.get(m.id);
+  if(!el){el=nodo("article");messaggi.set(m.id,el); chat.append(el)}
+  if(m.genere==="giro"){
+    el.className="separatore";el.textContent=m.testo;
+    if(stato?.tavolo&&stato.tavolo.radice===m.radice){avanzamento=null;aggiornaRegistro()}
+    return;
+  }
+  const mio=m.da===persona,fra=agenti.has(m.da)&&agenti.has(m.a);
+  el.className="vetro "+(mio?"mine":"ag-"+m.da)+(fra?" fra":"")+(aperte.has(m.id)?" aperta":"");
+  el.classList.toggle("attiva",m.stato==="in corso");
+  el.classList.toggle("evidenza",m.id===riferimento);
+  el.classList.toggle("conclusione",m.genere==="conclusione");
+  const nome=mio?"Tu a "+m.a:fra?m.da+" a "+m.a:m.da;
+  el.replaceChildren(nodo("b",nome+(m.genere?" · "+m.genere:"")),nodo("time",m.ora));
+  const {titolo,corpo}=parti(m);
+  if(titolo){
+    const h=nodo("h3");grassetto(h,titolo);el.append(h);
+  }
+  const p=nodo("p");el.append(p);
+  if(m.stato==="in corso")p.textContent=corpo;
+  else grassetto(p,corpo);
+  if(fra){
+    const b=nodo("button",aperte.has(m.id)?"Chiudi":"Apri","apri");
+    b.hidden=true;b.setAttribute("aria-expanded",String(aperte.has(m.id)));
+    b.onclick=()=>{
+      const aperta=el.classList.toggle("aperta");
+      aperta?aperte.add(m.id):aperte.delete(m.id);
+      b.textContent=aperta?"Chiudi":"Apri";b.setAttribute("aria-expanded",String(aperta));
+    };
+    el.append(b);misuraScambi.observe(el);misura(el);
+  }
+  if(fra&&m.stato==="risposto"&&schede.has(m.da)&&schede.has(m.a))chiamata=[m.da,m.a];
+  if(m.responsabile&&mio)el.append(nodo("small","Se ne occupa "+m.responsabile));
+  if(m.nota||["da verificare","interrotta"].includes(m.stato))el.append(nodo("small",m.nota==="Fermato da "+persona+"."?"Fermato da te.":m.nota||m.stato));
+  if(m.misure){
+    const t=m.misure,s=x=>x==null?"non noto":(x/1000).toLocaleString("it",{maximumFractionDigits:1})+" s",n=x=>x==null?"non noti":x.toLocaleString("it"),d=nodo("details");
+    d.append(nodo("summary","Tempi e token"),nodo("span",
+      "Prima parola "+s(t.primo_ms)+", totale "+s(t.totale_ms)+"\nToken letti "+n(t.letti)+", dalla memoria "+n(t.cache)+", scritti "+n(t.scritti)));
+    el.append(d);
+  }
+  if(stato?.tavolo&&stato.tavolo.radice===m.radice){
+    if(m.rif||m.stato==="risposto")aggiornaRegistro();
+  }else pannelli();
+}
+function pannelli(){
+  const tutti=[...dati.values()],taglia=t=>t.length>110?t.slice(0,110)+"…":t;
+  const riempi=(id,titolo,voci)=>{const p=$(id);p.classList.toggle("vuoto",!voci.length);p.replaceChildren(nodo("h2",titolo));
+    for(const [classe,chi,t] of voci){
+      const d=nodo("div","","ag-"+classe),span=nodo("span");
+      grassetto(span,taglia(t));d.append(nodo("b",chi),span);p.append(d)
+    }};
+  riempi("incarichi","Incarichi",tutti.filter(m=>m.da===persona&&m.responsabile).slice(-3).map(m=>{
+    const r=tutti.filter(x=>x.radice===m.id&&x.da===m.responsabile).pop();
+    return [m.responsabile,m.responsabile+", "+(!r?"in coda":r.stato==="risposto"?"ha risposto":r.stato),m.testo]}));
+  riempi("fraloro","Fra loro",tutti.filter(m=>agenti.has(m.da)&&agenti.has(m.a)).slice(-3).map(m=>[m.da,m.da+" a "+m.a,m.testo]));
+}
+function evento(blocco){
+  if(blocco.startsWith(":"))return;
+  const [id,riga]=blocco.split("\n"), n=Number(id.slice(4));
+  if(n<=ultimo)return;
+  if(n!==ultimo+1)throw Error("Sequenza incompleta");
+  const e=JSON.parse(riga.slice(6));
+  if(e.tipo==="stato")mostraStato(e);
+  if(e.tipo==="messaggio")mostra(e.messaggio);
+  if(e.tipo==="pezzo"){messaggi.get(e.id).querySelector("p").append(document.createTextNode(e.testo));dati.get(e.id).testo+=e.testo}
+  ultimo=n;if(segue)chat.scrollTop=chat.scrollHeight;
+}
+function linea(ok,label){
+  online=ok;$("linea").textContent=label;$("linea").classList.toggle("viva",ok);controlli();
+}
+let flusso, scaduta=false;
+function ripristina(){if(document.hidden)return;if(scaduta)location.reload();else flusso?.abort()}
+document.addEventListener("visibilitychange",ripristina);
+addEventListener("pageshow",e=>{if(e.persisted)ripristina()});
+async function segui(){
+  if(!gettone)return linea(false,"Apri il link del terminale");
+  for(;;){
+    let lettore,timer;
+    try{
+      const abort=flusso=new AbortController();
+      const vigila=()=>{clearTimeout(timer);timer=setTimeout(()=>abort.abort(),27000)};
+      vigila();
+      const r=await fetch("/eventi",{method:"POST",signal:abort.signal,headers:{...intestazioni,"Last-Event-ID":String(ultimo)}});
+      if(telefono&&r.status===403){scaduta=true;ripristina()}  // il computer ha riaperto la Stanza
+      if(r.status===403||r.status===404)return linea(false,telefono?"Riapri la pagina":"Riapri il link del terminale");
+      if(!r.ok)throw Error();
+      lettore=r.body.getReader();const decoder=new TextDecoder();let resto="";
+      linea(true,"In linea");
+      for(;;){
+        const {value,done}=await lettore.read();
+        if(done)break;
+        vigila();const parti=(resto+decoder.decode(value,{stream:true})).split("\n\n");
+        resto=parti.pop();for(const parte of parti)evento(parte);
+      }
+    }catch(e){}finally{clearTimeout(timer);if(lettore)lettore.cancel().catch(()=>{})}
+    linea(false,"Riconnessione…");await new Promise(r=>setTimeout(r,1200));
+  }
+}
+/* Basta scorrere in su per fermare l'inseguimento. Vale anche trascinando la barra. */
+function seguiFondo(el,imposta){
+  const verifica=()=>imposta(el.scrollHeight-el.scrollTop-el.clientHeight<=3);
+  el.addEventListener("scroll",verifica,{passive:true});
+  el.addEventListener("wheel",e=>{if(e.deltaY<0)imposta(false)},{passive:true});
+  el.addEventListener("touchstart",()=>imposta(false),{passive:true});
+  el.addEventListener("touchend",verifica,{passive:true});
+}
+seguiFondo(chat,v=>{segue=v&&!riferimento});
+seguiFondo(indice,v=>{segueRegistro=v});
+new ResizeObserver(()=>{if(segue)chat.scrollTop=chat.scrollHeight}).observe(chat);
+new ResizeObserver(()=>{if(segueRegistro&&affiancati.matches)indice.scrollTop=indice.scrollHeight}).observe(indice);
+if(window.visualViewport){
+  const v=window.visualViewport;
+  const adatta=()=>{
+    if(v.scale!==1)return;
+    document.body.style.height=v.height+"px";
+    document.body.style.position="absolute";
+    document.body.style.width="100%";
+    document.body.style.top=v.offsetTop+"px";
+    document.body.classList.toggle("tastiera",v.height<560);
+    document.body.classList.toggle("stretta",v.height<460);
+  };
+  v.addEventListener("resize",adatta);v.addEventListener("scroll",adatta);adatta();
+}
+destinazione();vesti();segui();
+})();
+</script>
+</body>
+</html>
