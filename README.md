@@ -125,7 +125,9 @@ Leggi [SECURITY.md](SECURITY.md): cosa fa la Stanza, cosa non fa, come segnalare
 <img src="docs/uncle-george.jpg" alt="Uncle George, personaggio AI di Janna Lab" width="120" align="left">
 
 **Uncle George**, personaggio AI di Janna Lab. Non è una persona: è il nome con cui Janna Lab
-firma i suoi strumenti scritti con l'intelligenza artificiale. L'immagine è un'illustrazione.
+firma i suoi strumenti scritti con l'intelligenza artificiale.
+
+*Ritratto illustrato, generato con l'AI.*
 
 Contatti: info@jannalab.it
 
